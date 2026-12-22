@@ -1,0 +1,45 @@
+seed: 42
+method: dssd            # dssd | dydiff | dpm
+output_dir: outputs/turbulence
+channels: 2
+
+data:
+  root: data/turbulence
+  layout: tchw
+  value_range: field
+  num_observed: 4
+  num_future: 11
+
+vae:
+  ckpt: checkpoints/turbulence_vae.pt
+  steps: 200000
+  batch_size: 16
+  lr: 4.5e-6
+  kl_weight: 1.0e-6
+  gan_start: 50000
+  ema_decay: 0.999
+  save_every: 10000
+
+dynamics:
+  eta: 0.5              # mixing strength
+  dssd:
+    num_modes: 6
+    decay_min: 0.12
+    decay_max: 3.0
+
+train:
+  steps: 50000
+  batch_size: 16
+  micro_batch_size: 16
+  lr: 1.0e-4
+  lr_min: 1.0e-5
+  decay_steps: 50000
+  save_every: 10000
+
+sample:
+  ddim_steps: 50
+  ensemble_size: 8
+  batch_size: 8
+  max_clips: 20
+
+csi_thresholds: [0]
