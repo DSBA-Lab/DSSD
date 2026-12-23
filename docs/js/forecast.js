@@ -1,4 +1,4 @@
-import { $, $$, onVisible, reducedMotion, segmented } from './core.js';
+import { $, $$, METHODS, onVisible, reducedMotion, segmented } from './core.js';
 
 // Each column of a sprite is a lead time from the paper, not necessarily consecutive.
 const DATASETS = {
@@ -7,7 +7,7 @@ const DATASETS = {
   bair: { frames: [1, 3, 5, 7, 9, 11, 13, 15], note: 'BAIR robot pushing. 1 frame observed, 15 predicted.' },
   robonet: { frames: [1, 2, 3, 4, 6, 7, 8, 10], note: 'RoboNet manipulation. 2 frames observed, 10 predicted.' },
 };
-const names = ['Ground truth', 'Standard diffusion', 'DyDiff', 'DSSD'];
+const names = ['Ground truth', METHODS.standard.name, METHODS.dydiff.name, METHODS.dssd.name];
 const strip = $('#strip');
 const comparison = $('#comparison');
 const expand = $('#expand');

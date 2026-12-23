@@ -65,7 +65,10 @@ function draw({ values, low, high }) {
     svg("line", { x1: x(v), x2: x(v), y1: TOP - 8, y2: height, class: v === 0 ? "axis" : "grid" }, chart);
     svg("text", { x: x(v), y: 16, "text-anchor": "middle" }, chart, v === 0 ? (compact ? "0%" : "Standard") : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`);
   }
-  if (compact) svg("text", { x: WIDTH - 2, y: 16, "text-anchor": "end" }, chart, "DSSD");
+  if (compact) {
+    const title = svg("text", { x: WIDTH - 2, y: 12, "text-anchor": "end" }, chart, "DSSD ");
+    svg("tspan", { x: WIDTH - 2, dy: 13, class: "ours" }, title, "(Ours)");
+  }
   metrics.forEach(([metric, d], i) => {
     const y = TOP + ROW * i;
     const goal = `${direction(d)} is better`;

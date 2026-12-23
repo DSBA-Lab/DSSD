@@ -64,7 +64,7 @@
       <figure><figcaption>Ground truth</figcaption><div class="tile" role="img"></div></figure>
       <figure><figcaption><i style="background: var(--standard)"></i>Standard</figcaption><div class="tile" role="img"></div></figure>
       <figure><figcaption><i style="background: var(--dydiff)"></i>DyDiff</figcaption><div class="tile" role="img"></div></figure>
-      <figure><figcaption><i style="background: var(--dssd)"></i>DSSD</figcaption><div class="tile" role="img"></div></figure>
+      <figure><figcaption><i style="background: var(--dssd)"></i>DSSD <small class="ours">(Ours)</small></figcaption><div class="tile" role="img"></div></figure>
     </div>
         <p class="note">Move across a frame to scrub through time. Brighter error maps indicate larger absolute errors.</p>
       </div>
@@ -104,7 +104,7 @@
     </ol>
     <figure class="stage-frame">
       <div class="controls">
-        <div class="segmented" id="forward-method" role="group" aria-label="Method"><button type="button" value="standard" aria-pressed="false">Standard</button><button type="button" value="dydiff" aria-pressed="false">DyDiff</button><button type="button" value="dssd" aria-pressed="true">DSSD</button></div>
+        <div class="segmented" id="forward-method" role="group" aria-label="Method"><button type="button" value="standard" aria-pressed="false">Standard</button><button type="button" value="dydiff" aria-pressed="false">DyDiff</button><button type="button" value="dssd" aria-pressed="true">DSSD <small class="ours">(Ours)</small></button></div>
         <label>Noise level <output id="forward-noise"></output>
           <input id="forward-step" type="range" min="0" max="999" value="500"></label>
       </div>
@@ -163,7 +163,7 @@
         <p class="share-line"><b class="share"></b></p>
       </figure>
       <figure class="panel" data-method="dssd">
-        <figcaption><h3><i style="background: var(--dssd)"></i>DSSD</h3><p>Learned weights can change sign.</p></figcaption>
+        <figcaption><h3><i style="background: var(--dssd)"></i>DSSD <small class="ours">(Ours)</small></h3><p>Learned weights can change sign.</p></figcaption>
         <div class="plot"></div>
         <p class="share-line"><b class="share"></b></p>
       </figure>
@@ -173,7 +173,7 @@
 
     <h3 class="chart-title">How similar is the noise of two frames?</h3>
     <p class="note">Noise correlation at each frame lag. DSSD uses interpolated correlations from 20 diffusion steps.</p>
-    <div class="legend"><span><i style="background: var(--standard)"></i>Standard diffusion</span><span><i style="background: var(--dydiff)"></i>DyDiff</span><span><i style="background: var(--dssd)"></i>DSSD</span></div>
+    <div class="legend"><span><i style="background: var(--standard)"></i>Standard diffusion</span><span><i style="background: var(--dydiff)"></i>DyDiff</span><span><i style="background: var(--dssd)"></i>DSSD <small class="ours">(Ours)</small></span></div>
     <div class="scroll"><svg id="correlation" class="chart" viewBox="0 0 1072 236" tabindex="0" role="img" aria-label="Noise correlation by frame distance. Use left and right arrow keys to read values."></svg></div>
     <details class="numbers"><summary>Correlation values by lag</summary><div class="scroll"><table id="lag-values"></table></div></details>
 </section>
@@ -183,7 +183,7 @@
   <p>Improvement over standard diffusion, based on the scores reported in the paper. <strong>Right is always better</strong>, even when a lower score wins.</p>
   <div class="controls">
     <div class="segmented" id="results-dataset" role="group" aria-label="Dataset"><button type="button" value="sevir" aria-pressed="true">SEVIR</button><button type="button" value="turbulence" aria-pressed="false">Turbulence</button><button type="button" value="bair" aria-pressed="false">BAIR</button><button type="button" value="robonet" aria-pressed="false">RoboNet</button></div>
-    <div class="legend"><span><i style="background: var(--dydiff)"></i>DyDiff</span><span><i style="background: var(--dssd)"></i>DSSD</span></div>
+    <div class="legend"><span><i style="background: var(--dydiff)"></i>DyDiff</span><span><i style="background: var(--dssd)"></i>DSSD <small class="ours">(Ours)</small></span></div>
   </div>
   <div class="scroll"><svg id="results-chart" class="chart" role="group" aria-label="Improvement over standard diffusion by metric"></svg></div>
   <div class="score-key">

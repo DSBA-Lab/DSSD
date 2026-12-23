@@ -3,7 +3,7 @@ import { TIMESTEPS, TRAINED } from "./operators.js";
 export const METHODS = {
   standard: { name: "Standard diffusion", color: "var(--standard)" },
   dydiff: { name: "DyDiff", color: "var(--dydiff)" },
-  dssd: { name: "DSSD", color: "var(--dssd)" },
+  dssd: { name: "DSSD (Ours)", color: "var(--dssd)" },
 };
 
 export const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;

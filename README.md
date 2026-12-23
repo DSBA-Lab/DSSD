@@ -37,7 +37,7 @@ They differ in how the noise is correlated across frames:
 | --- | --- |
 | Standard diffusion | None; every frame gets its own noise |
 | DyDiff | Fixed exponential decay |
-| DSSD | Learned decay rates and frequencies |
+| **DSSD (Ours)** | Learned decay rates and frequencies |
 
 DSSD's 18 parameters belong to the temporal operator, not the denoiser.
 [Try the noise demo](https://dsba-lab.github.io/DSSD/#compare) or
