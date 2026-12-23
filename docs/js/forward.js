@@ -9,7 +9,7 @@ const TOP = { frames: 34, mixed: 222, noise: 376, noisy: 544 };
 const CHAIN_Y = 176;
 
 const stage = $("#stage");
-const state = { t: 500, method: "dssd", step: 1, hover: null };
+const state = { t: 500, method: "dssd", step: 0, hover: null };
 let kappa = correlation(state.method, state.t, FRAMES);
 let cancel = () => {};
 let clip = null; // FRAMES arrays of RGB values in [-1, 1]
@@ -34,7 +34,7 @@ const tiles = {
   frames: range(FRAMES).map((i) => tile(i, TOP.frames, "frames", i < OBSERVED ? `Observed frame ${i + 1}` : `Future frame ${i - OBSERVED + 1}`)),
   mixed: range(FUTURE).map((i) => tile(OBSERVED + i, TOP.mixed, "mixed", `Mixed future frame ${i + 1}`)),
   fresh: range(FUTURE).map((i) => tile(i, TOP.noise, "noise", `Independent noise ${i + 1}`)),
-  noise: range(FUTURE).map((i) => tile(OBSERVED + i, TOP.noise, "noise", `Correlated noise ${i + 1}`)),
+  noise: range(FUTURE).map((i) => tile(OBSERVED + i, TOP.noise, "noise", `Noise for future frame ${i + 1}`)),
   noisy: range(FUTURE).map((i) => tile(OBSERVED + i, TOP.noisy, "noisy", `Noisy future frame ${i + 1}`)),
 };
 const overlay = svg("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, "aria-hidden": "true" });
@@ -69,6 +69,12 @@ const arrow = (x1, y1, x2, y2, group) =>
 const label = (x, y, text, group, className = "", anchor = "middle") =>
   svg("text", { x, y, class: className, "text-anchor": anchor, "data-group": group }, overlay, text);
 
+const signed = (v) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
+const signedLag = (v) => {
+  const digits = Math.abs(v).toFixed(3);
+  return digits === "0.000" ? digits : `${v < 0 ? "−" : "+"}${digits}`;
+};
+
 function drawOverlay(w) {
   const { method, hover } = state;
   const color = METHODS[method].color;
@@ -91,48 +97,64 @@ function drawOverlay(w) {
   });
 
   // Correlation induced by the operator at this step.
-  const left = 40, base = 288, step = 46;
-  label(12, 226, "Correlation by frame distance", "mixed", "strong", "start");
-  svg("line", { x1: 12, x2: 328, y1: base, y2: base, class: "axis", "data-group": "mixed" }, overlay);
+  const left = 38, base = 288, step = 53;
+  label(12, 226, "Correlation by frame distance", "correlation", "strong", "start");
+  svg("line", { x1: 12, x2: 328, y1: base, y2: base, class: "axis", "data-group": "correlation" }, overlay);
   kappa.forEach((v, k) => {
-    const height = Math.abs(v) * 48;
-    svg("rect", { x: left + k * step - 9, y: v >= 0 ? base - height : base, width: 18, height: Math.max(height, 0.5), fill: color, "data-group": "mixed" }, overlay);
-    label(left + k * step, 334, k, "mixed");
+    const height = Math.abs(v) * 40;
+    svg("rect", { x: left + k * step - 9, y: v >= 0 ? base - height : base, width: 18, height: Math.max(height, 0.5), fill: color, "data-group": "correlation" }, overlay);
+    label(left + k * step, (v >= 0 ? base - height : base) - 4, signedLag(v).replace(/^\+/, ""), "correlation", "strong lag-value");
+    label(left + k * step, 334, k, "correlation");
   });
 
   // Mixed frames + mixed noise = noisy frames, read down each column.
   const signal = Math.sqrt(alphaBar(state.t)), noise = Math.sqrt(1 - alphaBar(state.t));
-  label(550, 340, "Mixed future", "mixed");
+  // The signal passes to the right of each noise tile and meets the noise at the plus sign.
+  const plusY = 508;
+  for (const x of COLUMNS.slice(OBSERVED)) {
+    const lane = x + 55;
+    svg("path", { d: `M${x + SIZE / 2},${TOP.mixed + SIZE / 2} H${lane} V${plusY} H${x + 11}`, class: "arrow", fill: "none", "marker-end": "url(#head)", "data-group": "noisy" }, overlay);
+    arrow(x, TOP.noise + SIZE + 2, x, plusY - 11, "noisy");
+    arrow(x, plusY + 10, x, TOP.noisy - 3, "noisy");
+    svg("circle", { cx: x, cy: plusY, r: 9, class: "arrow", fill: "#fff", "data-group": "noisy" }, overlay);
+    label(x, plusY + 5, "+", "noisy", "strong");
+  }
+  label(550, 340, method === "standard" ? "Unmixed future" : "Mixed future", "mixed");
   label(170, 366, "Independent noise", "noise", "strong");
-  label(550, 366, method === "standard" ? "Same noise" : "Correlated noise", "noise", "strong");
+  const noiseTitle = label(550, 366, method === "standard" ? "Same noise" : "Correlated noise", "noise", "strong");
+  noiseTitle.setAttribute("style", "paint-order: stroke; stroke: #fff; stroke-width: 6px");
   arrow(332, TOP.noise + SIZE / 2, 388, TOP.noise + SIZE / 2, "noise");
   label(360, TOP.noise + SIZE / 2 - 10, method === "standard" ? "copy" : "mix", "noise");
-  for (const x of COLUMNS.slice(OBSERVED)) arrow(x, TOP.noise + SIZE + 4, x, TOP.noisy - 4, "noisy");
   label(550, 662, "Noisy future given to the denoiser", "noisy", "strong");
-  label(12, 574, "Each noisy frame is", "noisy", "strong", "start");
-  label(12, 600, `${signal.toFixed(2)} × mixed frame`, "noisy", "sum", "start");
-  label(12, 624, `+ ${noise.toFixed(2)} × ${method === "standard" ? "independent" : "correlated"} noise`, "noisy", "sum", "start");
+  label(12, 574, "Shared schedule weights", "noisy", "strong", "start");
+  label(12, 600, `Signal: ${signal.toFixed(2)} × ${method === "standard" ? "unmixed" : "mixed"} frame`, "noisy", "sum", "start");
+  label(12, 624, `Noise: ${noise.toFixed(2)} × ${method === "standard" ? "independent" : "correlated"} noise`, "noisy", "sum", "start");
 
-  // Sources of the selected tile.
-  const selected = hover ?? { 2: { row: "mixed", index: 2 }, 3: { row: "noise", index: 2 } }[state.step];
-  if (!selected) return;
-  const mixed = selected.row === "mixed";
-  const weights = mixed ? w[OBSERVED + selected.index] : w[selected.index].slice(0, FUTURE);
-  const tx = COLUMNS[OBSERVED + selected.index], top = TOP[selected.row], from = mixed ? TOP.frames : TOP.noise;
-  svg("rect", { x: tx - SIZE / 2, y: top, width: SIZE, height: SIZE, class: "picked", stroke: color }, overlay);
-  weights.forEach((weight, i) => {
-    if (i > (mixed ? OBSERVED : 0) + selected.index) return;
-    const x = COLUMNS[i];
+  // Sources of the tile under the pointer or in focus. No data-group: never muted.
+  if (!hover) return;
+  const { row, index } = hover;
+  const target = COLUMNS[OBSERVED + index];
+  const sources = {
+    mixed: () => w[OBSERVED + index].slice(0, OBSERVED + index + 1).map((weight, i) => ({ weight, x: COLUMNS[i], y: TOP.frames })),
+    noise: () => w[index].slice(0, index + 1).map((weight, i) => ({ weight, x: COLUMNS[i], y: TOP.noise })),
+    noisy: () => [{ weight: signal, x: target, y: TOP.mixed }, { weight: noise, x: target, y: TOP.noise }],
+  }[row]();
+  svg("rect", { x: target - SIZE / 2, y: TOP[row], width: SIZE, height: SIZE, class: "picked", stroke: color }, overlay);
+  for (const { weight, x, y } of sources) {
     if (Math.abs(weight) >= 0.02) {
-      svg("rect", { x: x - SIZE / 2, y: from, width: SIZE, height: SIZE, class: "picked", stroke: color,
+      svg("rect", { x: x - SIZE / 2, y, width: SIZE, height: SIZE, class: "picked", stroke: color,
         "stroke-width": 1 + 7 * Math.abs(weight), "stroke-dasharray": weight < 0 ? "6 4" : "none" }, overlay);
     }
-    svg("rect", { x: x - 27, y: from + SIZE - 25, width: 54, height: 21, rx: 3, class: "badge" }, overlay);
-    label(x, from + SIZE - 10, `${weight < 0 ? "−" : "+"}${Math.abs(weight).toFixed(2)}`, "", "badge-text");
-  });
+    svg("rect", { x: x - 27, y: y + SIZE - 25, width: 54, height: 21, rx: 3, class: "badge" }, overlay);
+    label(x, y + SIZE - 10, `${weight < 0 ? "" : "+"}${signed(weight)}`, "", "badge-text");
+  }
 }
 
 function render() {
+  [["#lag-one", 1], ["#lag-two", 2]].forEach(([id, k]) => {
+    const output = $(id);
+    if (output) output.textContent = signedLag(kappa[k]);
+  });
   if (!clip) return;
   const w = operator(kappa);
   const signal = Math.sqrt(alphaBar(state.t)), noise = Math.sqrt(1 - alphaBar(state.t));
@@ -150,7 +172,7 @@ function render() {
 
 /* ---------- Interaction ---------- */
 
-for (const row of ["mixed", "noise"]) {
+for (const row of ["mixed", "noise", "noisy"]) {
   tiles[row].forEach((canvas, index) => {
     canvas.tabIndex = 0;
     const enter = () => { state.hover = { row, index }; render(); };
@@ -162,21 +184,56 @@ for (const row of ["mixed", "noise"]) {
   });
 }
 
-const GROUP_STEP = { frames: 1, mixed: 2, noise: 3, noisy: 4 };
+const GROUP_STEPS = { frames: [1], mixed: [2], correlation: [2, 3, 4], noise: [3], noisy: [4] };
 function showStep() {
   for (const node of $$("[data-group]", stage)) {
-    node.classList.toggle("ahead", (GROUP_STEP[node.dataset.group] ?? 0) > state.step);
+    const steps = GROUP_STEPS[node.dataset.group];
+    node.classList.toggle("muted-step", Boolean(state.step && steps && !steps.includes(state.step)));
   }
 }
-const steps = $$("#method-steps > li");
-const observer = new IntersectionObserver((entries) => {
-  const entry = entries.find((e) => e.isIntersecting);
-  if (!entry) return;
-  state.step = steps.indexOf(entry.target) + 1;
-  steps.forEach((s) => s.classList.toggle("current", s === entry.target));
+
+const stepButtons = $$("#method-steps button[data-step]");
+const showAll = $("#show-all");
+const caption = document.createElement("p");
+caption.className = "step-caption";
+caption.setAttribute("aria-live", "polite");
+$("#method-steps").after(caption);
+
+// Titles and descriptions of steps 2 and 3. The DSSD text is the one in the page.
+const stepParts = (step) => [$("strong", stepButtons[step - 1]), $("span", stepButtons[step - 1])];
+const STEP_TEXT = {
+  standard: {
+    2: ["Keep the frames separate", "Standard diffusion does not mix frames. Each future frame keeps only its own content."],
+    3: ["Use independent noise", "Each future frame receives its own noise, so the noise is uncorrelated between frames."],
+  },
+  dydiff: {
+    2: ["Mix the frames", "A moving average carries information forward, with weights that fade with frame distance. Select a mixed frame to inspect the weight of each input."],
+    3: ["Correlate the noise", "The same moving average mixes noise within the future window only. The correlation decays with frame distance and never turns negative."],
+  },
+  dssd: Object.fromEntries([2, 3].map((step) => [step, stepParts(step).map((node) => node.textContent)])),
+};
+function showCaption() {
+  caption.textContent = state.step ? stepParts(state.step)[1].textContent : "Select a step to highlight it in the diagram.";
+}
+function describeMethod() {
+  for (const [step, text] of Object.entries(STEP_TEXT[state.method])) stepParts(step).forEach((node, i) => { node.textContent = text[i]; });
+  showCaption();
+}
+function selectStep(step) {
+  state.step = step;
+  if (stage.contains(document.activeElement)) document.activeElement.blur();
+  state.hover = null;
+  stepButtons.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.step) === step)));
+  showCaption();
+  showAll.setAttribute("aria-pressed", String(step === 0));
   render();
-}, { rootMargin: "-55% 0px -44% 0px" });
-steps.forEach((s) => observer.observe(s));
+}
+stepButtons.forEach((b) => b.addEventListener("click", () => {
+  const step = Number(b.dataset.step);
+  selectStep(step === state.step ? 0 : step);
+}));
+showAll.addEventListener("click", () => selectStep(0));
+selectStep(0);
 
 const slider = $("#forward-step");
 const showNoise = () => { $("#forward-noise").textContent = `${Math.round(100 * (1 - alphaBar(state.t)))}%`; };
@@ -190,6 +247,7 @@ slider.addEventListener("input", () => {
 segmented($("#forward-method"), (value) => {
   const from = kappa;
   state.method = value;
+  describeMethod();
   const to = correlation(value, state.t, FRAMES);
   cancel();
   cancel = animate(600, (p) => { kappa = mix(from, to, p); render(); });

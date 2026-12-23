@@ -105,6 +105,8 @@ const valueY = (v) => CHART.top + ((1 - v) / 1.7) * (CHART.height - CHART.top - 
 let hoveredLag = null;
 
 function renderChart() {
+  CHART.width = Math.max(310, chart.clientWidth);
+  chart.setAttribute("viewBox", `0 0 ${CHART.width} ${CHART.height}`);
   chart.replaceChildren();
   for (const v of [1, 0.5, 0, -0.5]) {
     svg("line", { x1: CHART.left, x2: CHART.width - CHART.right, y1: valueY(v), y2: valueY(v), class: v === 0 ? "axis" : "grid" }, chart);
@@ -123,15 +125,17 @@ function hoverLag(k, clientX, clientY) {
   hoveredLag = k;
   renderChart();
   showTooltip(clientX, clientY, k === 1 ? "1 frame apart" : `${k} frames apart`,
-    Object.keys(METHODS).map((m) => ({ color: METHODS[m].color, value: kappa[m][k].toFixed(2), label: METHODS[m].name })));
+    Object.keys(METHODS).map((m) => ({ color: METHODS[m].color, value: kappa[m][k].toFixed(3), label: METHODS[m].name })));
 }
 const leaveChart = () => { hoveredLag = null; hideTooltip(); renderChart(); };
-chart.addEventListener("pointermove", (event) => {
+function inspect(event) {
   const box = chart.getBoundingClientRect();
   const x = ((event.clientX - box.left) / box.width) * CHART.width;
   const k = Math.round(((x - lagX(0)) / (lagX(1) - lagX(0))));
   hoverLag(Math.max(0, Math.min(FRAMES - 1, k)), event.clientX, event.clientY);
-});
+}
+chart.addEventListener("pointermove", inspect);
+chart.addEventListener("pointerdown", inspect);
 chart.addEventListener("pointerleave", leaveChart);
 chart.addEventListener("blur", leaveChart);
 chart.addEventListener("keydown", (event) => {
@@ -148,7 +152,28 @@ chart.addEventListener("keydown", (event) => {
 function render() {
   panels.forEach(renderPanel);
   renderChart();
+  if ($(".numbers").open) renderTable();
 }
+
+function renderTable() {
+  const table = $("#lag-values");
+  table.replaceChildren();
+  const heading = table.createTHead().insertRow();
+  for (const name of ["Lag", ...Object.values(METHODS).map(m => m.name)]) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = name;
+    heading.append(th);
+  }
+  const body = table.createTBody();
+  for (let k = 0; k < FRAMES; k++) {
+    const row = body.insertRow();
+    row.insertCell().textContent = k;
+    for (const method of Object.keys(METHODS)) row.insertCell().textContent = kappa[method][k].toFixed(3);
+  }
+}
+$(".numbers").addEventListener("toggle", renderTable);
+new ResizeObserver(renderChart).observe(chart);
 
 function morph(change) {
   const from = kappa;

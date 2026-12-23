@@ -7,82 +7,100 @@
 <meta name="description" content="DSSD learns the temporal structure of diffusion noise with a small state-space model. ICLR 2027.">
 <meta property="og:title" content="Dynamical State-Space Diffusion for Spatiotemporal Prediction">
 <meta property="og:description" content="DSSD learns the temporal structure of diffusion noise with a small state-space model. ICLR 2027.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 2v12M4 5v9M7 14v-4M10 14v-2M13 14V8' stroke='%23c9344a' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="icon" href="assets/mark.svg">
 <link rel="preload" href="fonts/SUIT-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-
-<header class="wrap">
-  <h1>Dynamical State‑Space Diffusion for Spatiotemporal Prediction</h1>
-  <p class="authors">Woojun Lee<sup>*</sup>, Hankyeol Kim<sup>*</sup>, Pilsung Kang<sup>†</sup></p>
-  <p class="affiliation">Seoul National University <small><sup>*</sup>Equal contribution <sup>†</sup>Corresponding author</small></p>
-  <p class="venue">ICLR 2027</p>
-  <p class="summary">Video diffusion models usually add unrelated noise to every frame. DSSD learns how the
-    noise should be related across time, using a state-space model with only 18 parameters.</p>
-  <nav aria-label="Resources">
-    <a class="button" href="https://arxiv.org/abs/2611.06652">Paper</a>
-    <a class="button" href="https://github.com/DSBA-Lab/DSSD">Code</a>
-    <a class="button" href="#citation">Citation</a>
-  </nav>
-</header>
-
-<main>
-<section class="band" id="compare" aria-labelledby="compare-title">
+<body id="top">
+<nav class="mast" aria-label="Sections">
   <div class="wrap">
-    <h2 id="compare-title">Three ways to add noise to a video</h2>
-    <p>Each grey field is the noise of 24 pixels over 13 frames. Point at a frame to see which earlier
-      frames its noise comes from. All three panels start from the same random numbers.</p>
-    <div class="controls">
-      <label>Noise level <output id="compare-noise"></output>
-        <input id="compare-step" type="range" min="0" max="999" value="850"></label>
-      <span class="control">DSSD trained on <div class="segmented" id="trained-on" role="group" aria-label="DSSD trained on"><button type="button" value="sevir" aria-pressed="true">SEVIR</button><button type="button" value="turbulence" aria-pressed="false">Turbulence</button></div></span>
-      <button id="new-noise" type="button">Draw new noise</button>
+    <a class="brand" href="#top"><img src="assets/mark.svg" width="32" height="32" alt="">DSSD</a>
+    <div class="links">
+      <a href="#forecasts">Forecasts</a><a href="#abstract">Abstract</a><a href="#method">Method</a>
+      <a href="#compare">Noise demo</a><a href="#results">Results</a><a href="#citation">Citation</a>
     </div>
-    <div class="panels">
-      <figure class="panel" data-method="standard">
-        <figcaption><h3><i style="background: var(--standard)"></i>Standard diffusion</h3><p>Every frame gets its own noise.</p></figcaption>
-        <div class="plot"></div>
-        <p class="share-line">Noise: <b class="share"></b></p>
-      </figure>
-      <figure class="panel" data-method="dydiff">
-        <figcaption><h3><i style="background: var(--dydiff)"></i>DyDiff</h3><p>A fixed average. Older noise only fades.</p></figcaption>
-        <div class="plot"></div>
-        <p class="share-line">Noise: <b class="share"></b></p>
-      </figure>
-      <figure class="panel" data-method="dssd">
-        <figcaption><h3><i style="background: var(--dssd)"></i>DSSD</h3><p>Learned memory. Older noise can also return with the opposite sign.</p></figcaption>
-        <div class="plot"></div>
-        <p class="share-line">Noise: <b class="share"></b></p>
-      </figure>
-    </div>
-    <p class="note">Arcs show how strongly each earlier frame contributes; dashed arcs are negative. The dot is
-      the new noise of the frame itself. The line below each field follows the selected pixel over time.</p>
-
-    <h3 class="chart-title">How similar is the noise of two frames?</h3>
-    <p class="note">Correlation by the number of frames between them.</p>
-    <div class="legend"><span><i style="background: var(--standard)"></i>Standard diffusion</span><span><i style="background: var(--dydiff)"></i>DyDiff</span><span><i style="background: var(--dssd)"></i>DSSD</span></div>
-    <div class="scroll"><svg id="correlation" class="chart" viewBox="0 0 1072 236" tabindex="0" role="img" aria-label="Noise correlation by frame distance. Use left and right arrow keys to read values."></svg></div>
   </div>
+</nav>
+<header>
+  <canvas id="currents" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="venue">ICLR 2027</p>
+    <h1>Dynamical <span>State-Space</span> Diffusion<br> for Spatiotemporal Prediction</h1>
+    <p class="authors">
+      <span><a href="https://woojunlee.me">Woojun Lee</a><sup>*</sup></span>
+      <span><a href="https://uye01.github.io">Hankyeol Kim</a><sup>*</sup></span>
+      <span>Pilsung Kang<sup>†</sup></span>
+    </p>
+    <p class="affiliation"><a href="https://dsba.snu.ac.kr"><img src="assets/dsba-logo.svg" alt="" width="22" height="22">DSBA Lab</a> <span>Seoul National University</span></p>
+    <p class="credits">* Equal contribution &nbsp; &nbsp; † Corresponding author</p>
+    <div class="resources">
+      <a href="https://arxiv.org/abs/2611.06652"><svg viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M9 12h6m-6 4h5"/></svg>Paper</a>
+      <a href="https://github.com/DSBA-Lab/DSSD"><svg viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Code</a>
+      <a href="#citation"><svg viewBox="0 0 24 24"><path d="M10 6H4v7h5c0 3-2 5-4 6M10 6v7m10-7h-6v7h5c0 3-2 5-4 6m5-13v7"/></svg>BibTeX</a>
+    </div>
+  </div>
+</header>
+<main>
+  <p class="takeaway"><strong>TL;DR</strong> Instead of adding independent noise to each frame, DSSD learns how noise correlates across time. It adds just <b>18 parameters</b> and leaves the denoiser architecture unchanged.</p>
+  <section class="wrap" id="forecasts" aria-labelledby="forecast-title">
+    <div id="viewer">
+      <div class="section-head">
+        <h2 id="forecast-title">DSSD forecasts</h2>
+      <div class="segmented" id="dataset" role="group" aria-label="Dataset"><button type="button" value="sevir" aria-pressed="false">SEVIR</button><button type="button" value="turbulence" aria-pressed="true">Turbulence</button><button type="button" value="bair" aria-pressed="false">BAIR</button><button type="button" value="robonet" aria-pressed="false">RoboNet</button></div>
+      </div>
+      <div id="strip" role="group" aria-label="Select a forecast to compare methods"></div>
+      <div class="strip-meta">
+        <span id="dataset-note"></span>
+        <button id="expand" type="button" aria-controls="comparison" aria-expanded="false">Compare methods</button>
+      </div>
+      <div id="comparison" hidden>
+        <div class="controls">
+      <div class="segmented" id="view" role="group" aria-label="Show"><button type="button" value="forecast" aria-pressed="true">Forecast</button><button type="button" value="error" aria-pressed="false">Error</button></div>
+      <button id="play" type="button">Play</button>
+      <label>Frame <output id="frame-value"></output>
+        <input id="frame" type="range" min="0" max="5" value="0"></label>
+    </div>
+    <div id="tiles">
+      <figure><figcaption>Ground truth</figcaption><div class="tile" role="img"></div></figure>
+      <figure><figcaption><i style="background: var(--standard)"></i>Standard</figcaption><div class="tile" role="img"></div></figure>
+      <figure><figcaption><i style="background: var(--dydiff)"></i>DyDiff</figcaption><div class="tile" role="img"></div></figure>
+      <figure><figcaption><i style="background: var(--dssd)"></i>DSSD</figcaption><div class="tile" role="img"></div></figure>
+    </div>
+        <p class="note">Move across a frame to scrub through time. Brighter error maps indicate larger absolute errors.</p>
+      </div>
+      <details class="selection"><summary>How were these examples selected?</summary>
+        <p>For each dataset, the paper shows the sequence with the largest DSSD improvement over the stronger baseline in average-pooled CRPS. SEVIR also excludes low-contrast or highly saturated fields. Each method shows its sample with the lowest full-video mean absolute error. Some horizons are omitted.</p>
+      </details>
+    </div>
+  </section>
+<section class="wrap abstract" aria-labelledby="abstract">
+  <h2 id="abstract">Abstract</h2>
+  <p>Diffusion models for temporal prediction typically corrupt each future frame with independent
+    noise, leaving temporal dependence entirely to the denoiser. We propose <strong>Dynamical State-Space Diffusion (DSSD)</strong>, which learns the temporal structure of the corruption process itself.</p>
+  <p>DSSD builds
+    a temporal kernel from the damped oscillatory modes of a stable diagonal state-space model, whose
+    learned decay rates and frequencies let the corruption capture multiple timescales and oscillatory
+    correlations, while the denoiser architecture remains unchanged. Running this model on a finite
+    clip, however, requires the state before the first frame, which is unobserved; starting from a zero
+    state leaves the early frames with less noise than the diffusion schedule prescribes. We avoid this
+    by using the Cholesky factor of the model's stationary covariance as the temporal operator. We prove
+    that this operator is causal, exactly invertible, keeps each frame's noise variance equal to that of
+    standard diffusion, and reduces to the identity at the clean end of the process, and that it is
+    exactly the Kalman innovations form of the state-space model.</p>
+  <p>The denoiser is trained to predict the
+    temporally correlated noise, and sampling removes and reapplies the temporal mixing at each step. On
+    scientific-field and robot-video datasets, DSSD outperforms diffusion baselines that share its
+    denoiser, and the evolution of its learned modes during training shows that the temporal operator
+    adapts to each dataset.</p>
 </section>
-
-<section class="wrap" aria-labelledby="method">
-  <h2 id="method">How DSSD corrupts a video</h2>
+<section class="wrap method" aria-labelledby="method">
+  <div class="section-head"><h2 id="method">The forward process</h2><button type="button" id="show-all" aria-pressed="true">Show all</button></div>
   <div class="story">
     <ol id="method-steps">
-      <li class="current"><h3>Start from a clip</h3>
-        <p>The model sees the observed frames and learns to predict the future ones.</p></li>
-      <li><h3>Mix the frames through time</h3>
-        <p>A state-space model carries information from left to right. Each future frame becomes a weighted
-          sum of itself and the frames before it, including the observed ones.</p>
-        <p>Point at a mixed frame to see its weights.</p></li>
-      <li><h3>Mix the noise the same way</h3>
-        <p>The same dynamics turn independent noise into correlated noise, this time within the future
-          window only. Every frame still has exactly the noise variance that the schedule asks for.</p></li>
-      <li><h3>Combine them</h3>
-        <p>The denoiser receives the sum and learns to predict the correlated noise. Sampling undoes the
-          mixing at each step and applies it again at the next.</p>
-        <p>Move the noise level or switch the method to see what changes.</p></li>
+      <li><button data-step="1" aria-pressed="false"><strong>Start with a video clip</strong><span>During training, the model sees the observed frames and learns to predict the future frames.</span></button></li>
+      <li><button data-step="2" aria-pressed="false"><strong>Mix the frames</strong><span>A state-space model carries information forward. Select a mixed frame to inspect the weight of each input.</span></button></li>
+      <li><button data-step="3" aria-pressed="false"><strong>Correlate the noise</strong><span>The same dynamics mix noise within the future window only. Each frame keeps its scheduled noise variance.</span></button></li>
+      <li><button data-step="4" aria-pressed="false"><strong>Combine signal and noise</strong><span>The slider sets the signal and noise weights. Switching methods changes how frames share noise, not the weights.</span></button></li>
     </ol>
     <figure class="stage-frame">
       <div class="controls">
@@ -90,13 +108,17 @@
         <label>Noise level <output id="forward-noise"></output>
           <input id="forward-step" type="range" min="0" max="999" value="500"></label>
       </div>
+      <div class="correlation-readout">
+        <strong>Noise correlation</strong>
+        <span>1 frame apart <output id="lag-one" for="forward-step" aria-label="Noise correlation one frame apart" aria-live="off"></output></span>
+        <span>2 frames apart <output id="lag-two" for="forward-step" aria-label="Noise correlation two frames apart" aria-live="off"></output></span>
+      </div>
       <div id="stage"></div>
-      <figcaption class="note">Computed in your browser. For illustration, pixels are mixed instead of latents,
-        with the operator trained on SEVIR.</figcaption>
+      <figcaption class="note">This illustration mixes pixels. The model mixes latents. DSSD uses correlations interpolated from a model trained on SEVIR.</figcaption>
     </figure>
   </div>
 
-  <h3>In one equation</h3>
+  <details class="equation-details"><summary>Forward equation and operator properties</summary>
   <div class="equation scroll" tabindex="0" role="group" aria-label="Forward process equation">
     <math display="block">
       <msub><mi>𝐳</mi><mi>t</mi></msub><mo>=</mo>
@@ -117,67 +139,62 @@
     <div><dt>Identity when clean</dt><dd>Mixing vanishes as the noise goes to zero.</dd></div>
   </dl>
   <p>DyDiff's moving average is the special case of one mode with no oscillation.</p>
+  </details>
 </section>
+<section class="wrap" id="compare" aria-labelledby="compare-title">
 
-<section class="wrap" aria-labelledby="forecasts">
-  <h2 id="forecasts">Forecasts</h2>
-  <p>Move across any image to go through time.</p>
-  <div id="viewer">
+    <h2 id="compare-title">Three ways to add noise to a video</h2>
+    <p>Each column is one frame. Select a column to trace how earlier noise contributes to it, starting from the same random draw in all three panels.</p>
     <div class="controls">
-      <div class="segmented" id="dataset" role="group" aria-label="Dataset"><button type="button" value="sevir" aria-pressed="true">SEVIR</button><button type="button" value="turbulence" aria-pressed="false">Turbulence</button><button type="button" value="bair" aria-pressed="false">BAIR</button><button type="button" value="robonet" aria-pressed="false">RoboNet</button></div>
-      <div class="segmented" id="view" role="group" aria-label="Show"><button type="button" value="forecast" aria-pressed="true">Forecast</button><button type="button" value="error" aria-pressed="false">Error</button></div>
-      <button id="play" type="button">Play</button>
-      <label>Frame <output id="frame-value"></output>
-        <input id="frame" type="range" min="0" max="5" value="0"></label>
+      <label>Noise level <output id="compare-noise"></output>
+        <input id="compare-step" type="range" min="0" max="999" value="850"></label>
+      <div class="control">DSSD trained on <div class="segmented" id="trained-on" role="group" aria-label="DSSD trained on"><button type="button" value="sevir" aria-pressed="true">SEVIR</button><button type="button" value="turbulence" aria-pressed="false">Turbulence</button></div></div>
+      <button id="new-noise" type="button">Draw new noise</button>
     </div>
-    <div id="tiles">
-      <figure><figcaption>Ground truth</figcaption><div class="tile" role="img"></div></figure>
-      <figure><figcaption><i style="background: var(--standard)"></i>Standard diffusion</figcaption><div class="tile" role="img"></div></figure>
-      <figure><figcaption><i style="background: var(--dydiff)"></i>DyDiff</figcaption><div class="tile" role="img"></div></figure>
-      <figure><figcaption><i style="background: var(--dssd)"></i>DSSD</figcaption><div class="tile" role="img"></div></figure>
+    <div class="panels">
+      <figure class="panel" data-method="standard">
+        <figcaption><h3><i style="background: var(--standard)"></i>Standard diffusion</h3><p>Every frame gets its own noise.</p></figcaption>
+        <div class="plot"></div>
+        <p class="share-line"><b class="share"></b></p>
+      </figure>
+      <figure class="panel" data-method="dydiff">
+        <figcaption><h3><i style="background: var(--dydiff)"></i>DyDiff</h3><p>Past noise decays exponentially.</p></figcaption>
+        <div class="plot"></div>
+        <p class="share-line"><b class="share"></b></p>
+      </figure>
+      <figure class="panel" data-method="dssd">
+        <figcaption><h3><i style="background: var(--dssd)"></i>DSSD</h3><p>Learned weights can change sign.</p></figcaption>
+        <div class="plot"></div>
+        <p class="share-line"><b class="share"></b></p>
+      </figure>
     </div>
-    <p class="note"><span id="dataset-note"></span> In error maps, brighter means a larger absolute error.
-      Each example is the test sequence where DSSD improves most over the better baseline, chosen
-      for SEVIR among fields that are not saturated. Each method shows its lowest-error sample.</p>
-  </div>
+    <p class="note">Arcs show how strongly each earlier frame contributes; dashed arcs are negative. The dot is
+      the new noise of the frame itself. The line below each field follows the selected pixel over time.</p>
+
+    <h3 class="chart-title">How similar is the noise of two frames?</h3>
+    <p class="note">Noise correlation at each frame lag. DSSD uses interpolated correlations from 20 diffusion steps.</p>
+    <div class="legend"><span><i style="background: var(--standard)"></i>Standard diffusion</span><span><i style="background: var(--dydiff)"></i>DyDiff</span><span><i style="background: var(--dssd)"></i>DSSD</span></div>
+    <div class="scroll"><svg id="correlation" class="chart" viewBox="0 0 1072 236" tabindex="0" role="img" aria-label="Noise correlation by frame distance. Use left and right arrow keys to read values."></svg></div>
+    <details class="numbers"><summary>Correlation values by lag</summary><div class="scroll"><table id="lag-values"></table></div></details>
 </section>
 
 <section class="wrap" id="results" aria-labelledby="results-title">
   <h2 id="results-title">Results</h2>
-  <p>Improvement over standard diffusion on each metric. Bars to the right are better. All methods share
-    the same VAE, denoiser and 50-step sampler.</p>
+  <p>Improvement over standard diffusion, based on the scores reported in the paper. <strong>Right is always better</strong>, even when a lower score wins.</p>
   <div class="controls">
     <div class="segmented" id="results-dataset" role="group" aria-label="Dataset"><button type="button" value="sevir" aria-pressed="true">SEVIR</button><button type="button" value="turbulence" aria-pressed="false">Turbulence</button><button type="button" value="bair" aria-pressed="false">BAIR</button><button type="button" value="robonet" aria-pressed="false">RoboNet</button></div>
     <div class="legend"><span><i style="background: var(--dydiff)"></i>DyDiff</span><span><i style="background: var(--dssd)"></i>DSSD</span></div>
   </div>
   <div class="scroll"><svg id="results-chart" class="chart" role="group" aria-label="Improvement over standard diffusion by metric"></svg></div>
-  <div class="scroll" tabindex="0" role="group" aria-label="Metric values"><table id="results-table"><thead></thead><tbody></tbody></table></div>
+  <div class="score-key">
+    <h3>Reported scores</h3>
+    <span>↓ Lower is better</span><span>↑ Higher is better</span><span class="best">✓ Best score</span>
+  </div>
+  <div class="scroll scores" tabindex="0" role="group" aria-label="Metric values"><table id="results-table"><thead></thead><tbody></tbody></table></div>
 </section>
-
-<section class="wrap" aria-labelledby="abstract">
-  <h2 id="abstract">Abstract</h2>
-  <p>Diffusion models for temporal prediction typically corrupt each future frame with independent
-    noise, leaving temporal dependence entirely to the denoiser. We propose Dynamical State-Space
-    Diffusion (DSSD), which learns the temporal structure of the corruption process itself. DSSD builds
-    a temporal kernel from the damped oscillatory modes of a stable diagonal state-space model, whose
-    learned decay rates and frequencies let the corruption capture multiple timescales and oscillatory
-    correlations, while the denoiser architecture remains unchanged. Running this model on a finite
-    clip, however, requires the state before the first frame, which is unobserved; starting from a zero
-    state leaves the early frames with less noise than the diffusion schedule prescribes. We avoid this
-    by using the Cholesky factor of the model's stationary covariance as the temporal operator. We prove
-    that this operator is causal, exactly invertible, keeps each frame's noise variance equal to that of
-    standard diffusion, and reduces to the identity at the clean end of the process, and that it is
-    exactly the Kalman innovations form of the state-space model. The denoiser is trained to predict the
-    temporally correlated noise, and sampling removes and reapplies the temporal mixing at each step. On
-    scientific-field and robot-video datasets, DSSD outperforms diffusion baselines that share its
-    denoiser, and the evolution of its learned modes during training shows that the temporal operator
-    adapts to each dataset.</p>
-</section>
-
 
 <section class="wrap" aria-labelledby="citation">
-  <h2 id="citation">Citation</h2>
-  <button id="copy" type="button">Copy BibTeX</button>
+  <div class="section-head"><h2 id="citation">Citation</h2><button id="copy" type="button">Copy BibTeX</button></div>
   <pre id="bibtex" tabindex="0">@inproceedings{lee2027dssd,
   title     = {Dynamical State-Space Diffusion for Spatiotemporal Prediction},
   author    = {Lee, Woojun and Kim, Hankyeol and Kang, Pilsung},
@@ -186,6 +203,7 @@
 }</pre>
 </section>
 </main>
+<footer class="wrap"><span>DSSD &nbsp; / &nbsp; ICLR 2027</span><a href="#top">Back to top ↑</a></footer>
 
 <script type="module" src="js/main.js"></script>
 </body>

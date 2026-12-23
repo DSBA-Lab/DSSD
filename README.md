@@ -1,21 +1,64 @@
-# Dynamical State-Space Diffusion for Spatiotemporal Prediction
+<div align="center">
 
-**ICLR 2027** | [Paper](https://arxiv.org/abs/2611.06652) | [Project page](https://dsba-lab.github.io/DSSD/)
+<img src="docs/assets/mark.svg" width="64" alt="DSSD">
 
-Official PyTorch implementation of **DSSD**.
+<h1>Dynamical State-Space Diffusion<br>for Spatiotemporal Prediction</h1>
 
-Woojun Lee\*, Hankyeol Kim\*, Pilsung Kang† (Seoul National University)
+<b>ICLR 2027</b> &nbsp;·&nbsp; Official PyTorch implementation
+
+<b><a href="https://woojunlee.me">Woojun Lee</a><sup>&#42;</sup> &nbsp;&nbsp; <a href="https://uye01.github.io">Hankyeol Kim</a><sup>&#42;</sup> &nbsp;&nbsp; Pilsung Kang<sup>†</sup></b>
+
+<a href="https://dsba.snu.ac.kr"><img src="docs/assets/dsba-logo.svg" width="22" height="22" alt="" align="absmiddle"> <b>DSBA Lab</b></a> &nbsp;·&nbsp; Seoul National University
+
+<sub>* Equal contribution &nbsp;&nbsp; † Corresponding author</sub>
+
+<b><a href="https://arxiv.org/abs/2611.06652">Paper</a></b> &nbsp;·&nbsp;
+<b><a href="https://dsba-lab.github.io/DSSD/">Project page</a></b> &nbsp;·&nbsp;
+<b><a href="#citation">Citation</a></b>
+
+</div>
+
+**TL;DR** Instead of adding independent noise to each frame, DSSD learns how noise correlates across
+time. It adds just **18 parameters** and leaves the denoiser architecture unchanged.
+
+<p align="center">
+  <a href="https://dsba-lab.github.io/DSSD/#forecasts"><img src="docs/assets/turbulence-strip.png" width="100%" alt="DSSD forecasts of turbulence vertical velocity at t+1, 2, 3, 5, 7, 8, 9 and 11"></a>
+  <br>
+  <sub>DSSD forecasts of vertical velocity on Turbulence at t+1, 2, 3, 5, 7, 8, 9 and 11.
+  <a href="https://dsba-lab.github.io/DSSD/#forecasts">Compare methods and datasets</a></sub>
+</p>
+
+## Method
+
+At a given noise level, standard diffusion, DyDiff and DSSD weight signal and noise identically.
+They differ in how the noise is correlated across frames:
+
+| Method | Temporal correlation |
+| --- | --- |
+| Standard diffusion | None; every frame gets its own noise |
+| DyDiff | Fixed exponential decay |
+| DSSD | Learned decay rates and frequencies |
+
+DSSD's 18 parameters belong to the temporal operator, not the denoiser.
+[Try the noise demo](https://dsba-lab.github.io/DSSD/#compare) or
+[see the results](https://dsba-lab.github.io/DSSD/#results).
+
+<details>
+<summary><b>How the forward process works</b></summary>
+<br>
 
 ![DSSD forward process](docs/assets/dssd.png)
 
-Video diffusion models usually corrupt every future frame with independent noise. DSSD instead
-learns the temporal structure of the corruption. A small state-space model, with learned decay
-rates and frequencies, defines how frames are correlated, and the Cholesky factor of its
-stationary covariance mixes both the signal and the noise over time. This operator is causal and
-invertible, keeps every frame at the noise level of the diffusion schedule, and adds only 18
-parameters to the denoiser.
+A small state-space model defines how frames are correlated. The Cholesky factor of its stationary
+covariance mixes both the signal and the noise over time. This operator is causal and invertible,
+and keeps every frame at the noise level of the diffusion schedule.
+[Step through it on the project page](https://dsba-lab.github.io/DSSD/#method).
+
+</details>
 
 ## Installation
+
+This repository is the official PyTorch implementation of DSSD.
 
 ```bash
 git clone https://github.com/DSBA-Lab/DSSD.git && cd DSSD
@@ -51,8 +94,9 @@ pretrained networks and are not included.
 
 ### Baselines
 
-The baselines share the denoiser and differ only in the temporal operator. They use a constant
-learning rate.
+The baselines use the same denoiser architecture with a different temporal operator. Their learning
+rate schedule also differs: the baselines keep it constant at `1e-4`, while DSSD decays it from
+`1e-4` to `1e-5`.
 
 ```bash
 python train.py configs/sevir.yaml method=dpm    train.lr_min=1e-4   # no temporal mixing

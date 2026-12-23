@@ -20,6 +20,9 @@ export function svg(tag, attributes = {}, parent = null, text = null) {
 
 /* ---------- Diffusion schedule and temporal operators ---------- */
 
+// The sliders count noise steps from clean (0). Saved steps are zero-based indices.
+const noiseSteps = TIMESTEPS.map((index) => index + 1);
+
 // Cosine schedule: share of signal variance left at diffusion step t.
 export function alphaBar(t) {
   const f = (s) => Math.cos(((s / 1000 + 0.008) / 1.008) * (Math.PI / 2)) ** 2;
@@ -36,10 +39,10 @@ export function correlation(method, t, length, trainedOn = "sevir") {
     return identity.map((_, k) => decay ** k);
   }
   const table = TRAINED[trainedOn];
-  const next = TIMESTEPS.findIndex((s) => s >= t);
+  const next = noiseSteps.findIndex((s) => s >= t);
   if (next === -1) return table.at(-1).slice(0, length);
-  const [t0, low] = next === 0 ? [0, identity] : [TIMESTEPS[next - 1], table[next - 1]];
-  return mix(low, table[next], (t - t0) / (TIMESTEPS[next] - t0)).slice(0, length);
+  const [t0, low] = next === 0 ? [0, identity] : [noiseSteps[next - 1], table[next - 1]];
+  return mix(low, table[next].slice(0, length), (t - t0) / (noiseSteps[next] - t0));
 }
 
 export const mix = (a, b, amount) => b.map((value, k) => a[k] + (value - a[k]) * amount);

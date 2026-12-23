@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="DSBA Lab logo">
+  <defs>
+    <clipPath id="tile">
+      <rect x="4" y="4" width="248" height="248" rx="14" ry="14"></rect>
+    </clipPath>
+  </defs>
+  <rect x="4" y="4" width="248" height="248" rx="14" ry="14" fill="#203864"></rect>
+  <g clip-path="url(#tile)" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="78" y1="78" x2="178" y2="-22"></line>
+    <line x1="178" y1="78" x2="78" y2="178"></line>
+    <line x1="178" y1="178" x2="278" y2="278"></line>
+  </g>
+  <g>
+    <circle cx="78" cy="78" r="24" fill="#ffffff"></circle>
+    <circle cx="78" cy="78" r="10" fill="#203864"></circle>
+    <circle cx="178" cy="78" r="24" fill="#ffffff"></circle>
+    <circle cx="178" cy="78" r="10" fill="#203864"></circle>
+    <circle cx="78" cy="178" r="24" fill="#ffffff"></circle>
+    <circle cx="78" cy="178" r="10" fill="#203864"></circle>
+    <circle cx="178" cy="178" r="24" fill="#ffffff"></circle>
+    <circle cx="178" cy="178" r="10" fill="#203864"></circle>
+  </g>
+</svg>

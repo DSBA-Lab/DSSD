@@ -1,3 +1,4 @@
+import "./currents.js";
 import "./compare.js";
 import "./forward.js";
 import "./forecast.js";

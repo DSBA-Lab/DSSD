@@ -26,7 +26,14 @@ const RESULTS = {
 const chart = $("#results-chart");
 const table = $("#results-table");
 const COMPARED = ["dydiff", "dssd"];
-const WIDTH = 1072, LEFT = 150, RIGHT = 70, ROW = 46, TOP = 34;
+const ROW = 52, TOP = 34;
+const direction = (d) => d < 0 ? "↓ Lower" : "↑ Higher";
+const shortName = (name) => name.replace(", avg-pool", " avg").replace(", max-pool", " max");
+function isBest(method, i) {
+  const data = RESULTS[dataset];
+  const score = (m) => data.metrics[i][1] * Number(data[m][i]);
+  return Object.keys(METHODS).every((m) => score(method) >= score(m));
+}
 let dataset = "sevir";
 let shown = null; // plotted percentages and axis range, kept for transitions
 let cancel = () => {};
@@ -46,34 +53,41 @@ function view(name) {
 
 function draw({ values, low, high }) {
   const { metrics } = RESULTS[dataset];
+  const WIDTH = Math.max(chart.clientWidth, 300);
+  const compact = WIDTH < 540;
+  const LEFT = compact ? 109 : 150, RIGHT = compact ? 57 : 70;
   const height = TOP + ROW * metrics.length + 8;
   const x = (v) => LEFT + ((v - low) / (high - low)) * (WIDTH - LEFT - RIGHT);
   chart.setAttribute("viewBox", `0 0 ${WIDTH} ${height}`);
   chart.replaceChildren();
-  const spacing = [2, 5, 10, 20, 25, 50].find((s) => (high - low) / s <= 8) ?? 100;
+  const spacing = [2, 5, 10, 20, 25, 50].find((s) => (high - low) / s <= Math.min(8, (WIDTH - LEFT - RIGHT) / 64)) ?? 100;
   for (let v = Math.ceil(low / spacing) * spacing; v <= high; v += spacing) {
     svg("line", { x1: x(v), x2: x(v), y1: TOP - 8, y2: height, class: v === 0 ? "axis" : "grid" }, chart);
-    svg("text", { x: x(v), y: 16, "text-anchor": "middle" }, chart, v === 0 ? "Standard" : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`);
+    svg("text", { x: x(v), y: 16, "text-anchor": "middle" }, chart, v === 0 ? (compact ? "0%" : "Standard") : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`);
   }
-  metrics.forEach(([metric], i) => {
+  if (compact) svg("text", { x: WIDTH - 2, y: 16, "text-anchor": "end" }, chart, "DSSD");
+  metrics.forEach(([metric, d], i) => {
     const y = TOP + ROW * i;
+    const goal = `${direction(d)} is better`;
     const row = svg("g", { class: "row", "data-metric": i, tabindex: 0, role: "img",
-      "aria-label": `${metric}: ${COMPARED.map((m) => `${METHODS[m].name} ${signed(improvement(dataset, m, i))}`).join(", ")} against standard diffusion` }, chart);
+      "aria-label": `${metric}, ${goal}: ${COMPARED.map((m) => `${METHODS[m].name} ${signed(improvement(dataset, m, i))}`).join(", ")} against standard diffusion` }, chart);
     svg("rect", { x: 0, y, width: WIDTH, height: ROW, class: "hit" }, row);
-    svg("text", { x: 8, y: y + ROW / 2 + 5, class: "metric" }, row, metric);
+    svg("text", { x: 4, y: y + 21, class: "metric" }, row, compact ? shortName(metric) : metric);
+    svg("text", { x: 4, y: y + 39, class: "goal" }, row, goal);
     COMPARED.forEach((m, k) => {
       const v = values[m][i], from = x(0), to = x(v), length = Math.abs(to - from);
-      const r = Math.min(4, length), d = v < 0 ? -1 : 1, top = y + 8 + 16 * k, h = 14;
+      const r = Math.min(4, length), d = v < 0 ? -1 : 1, top = y + 11 + 16 * k, h = 14;
       svg("path", { d: `M${from},${top} H${to - d * r} Q${to},${top} ${to},${top + r} V${top + h - r} Q${to},${top + h} ${to - d * r},${top + h} H${from} Z`, fill: METHODS[m].color }, row);
-      if (m === "dssd") svg("text", { x: to + d * 8, y: top + 12, class: "value", "text-anchor": v < 0 ? "end" : "start" }, row, signed(v));
+      if (m === "dssd") svg("text", { x: compact ? WIDTH - 2 : to + d * 8, y: top + 12, class: "value", "text-anchor": compact || v < 0 ? "end" : "start" }, row, signed(v));
     });
     const focus = (event) => {
       highlight(i);
       const box = row.getBoundingClientRect();
-      showTooltip(event.clientX ?? box.left + box.width / 2, event.clientY ?? box.top, `${metric}, ${metrics[i][1] < 0 ? "lower" : "higher"} is better`,
-        Object.keys(METHODS).map((method) => ({ color: METHODS[method].color, value: RESULTS[dataset][method][i], label: METHODS[method].name })));
+      showTooltip(event.clientX ?? box.left + box.width / 2, event.clientY ?? box.top, `${metric} · ${goal}`,
+        Object.keys(METHODS).map((method) => ({ color: METHODS[method].color, value: RESULTS[dataset][method][i], label: METHODS[method].name + (isBest(method, i) ? " ✓ Best" : "") })));
     };
     const blur = () => { highlight(null); hideTooltip(); };
+    row.addEventListener("pointerdown", focus);
     row.addEventListener("pointermove", focus);
     row.addEventListener("pointerleave", blur);
     row.addEventListener("focus", focus);
@@ -100,7 +114,15 @@ function drawTable() {
     return node;
   };
   const head = document.createElement("tr");
-  head.append(cell("th", "Method"), ...metrics.map(([name, d], i) => cell("th", `${name} ${d < 0 ? "↓" : "↑"}`, i)));
+  const narrow = chart.clientWidth < 940;
+  head.append(cell("th", "Method"), ...metrics.map(([name, d], i) => {
+    const heading = cell("th", narrow ? shortName(name) : name, i);
+    const goal = cell("span", direction(d));
+    goal.className = "goal";
+    heading.append(goal);
+    heading.setAttribute("aria-label", `${name}, ${direction(d)} is better`);
+    return heading;
+  }));
   head.querySelectorAll("th").forEach((th) => (th.scope = "col"));
   const rows = Object.keys(METHODS).map((method) => {
     const row = document.createElement("tr");
@@ -109,20 +131,37 @@ function drawTable() {
     const key = document.createElement("i");
     key.style.background = METHODS[method].color;
     name.prepend(key);
-    row.append(name, ...metrics.map(([, d], i) => {
+    row.append(name, ...metrics.map((_, i) => {
       const td = cell("td", RESULTS[dataset][method][i], i);
-      const scores = Object.keys(METHODS).map((m) => d * Number(RESULTS[dataset][m][i]));
-      if (d * Number(RESULTS[dataset][method][i]) === Math.max(...scores)) td.className = "best";
+      if (isBest(method, i)) {
+        td.className = "best";
+        td.setAttribute("aria-label", `${td.textContent}, best score`);
+      }
       return td;
     }));
     return row;
   });
-  $("thead", table).replaceChildren(head);
-  $("tbody", table).replaceChildren(...rows);
+  if (narrow) {
+    const transpose = [head, ...rows].map(row => [...row.children]);
+    const columns = transpose[0].map((_, i) => {
+      const tr = document.createElement("tr");
+      for (const cells of transpose) tr.append(cells[i]);
+      return tr;
+    });
+    columns[0].firstChild.textContent = "Metric";
+    columns[0].children[1].lastChild.textContent = "Standard";
+    for (const th of columns[0].children) th.scope = "col";
+    for (const row of columns.slice(1)) row.firstChild.scope = "row";
+    $("thead", table).replaceChildren(columns[0]);
+    $("tbody", table).replaceChildren(...columns.slice(1));
+  } else {
+    $("thead", table).replaceChildren(head);
+    $("tbody", table).replaceChildren(...rows);
+  }
 }
 
 function select(name) {
-  const from = shown;
+  const from = RESULTS[dataset].metrics === RESULTS[name].metrics ? shown : null;
   dataset = name;
   const to = view(name);
   hideTooltip();
@@ -141,3 +180,13 @@ function select(name) {
 
 segmented($("#results-dataset"), select);
 select("sevir");
+
+// Dataset changes can change the SVG height. Rebuilding on those notifications
+// would remove a row just as the user focuses it.
+let chartWidth = chart.clientWidth;
+new ResizeObserver(() => {
+  if (chartWidth === chart.clientWidth) return;
+  chartWidth = chart.clientWidth;
+  if (shown) draw(shown);
+  drawTable();
+}).observe(chart);
